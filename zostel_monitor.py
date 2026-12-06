@@ -70,8 +70,14 @@ async def fetch_rooms():
 
         page.on("response", lambda r: asyncio.create_task(on_response(r)))
 
-        await page.goto(URL, wait_until="networkidle", timeout=60000)
-        await page.wait_for_timeout(5000)
+        # The page keeps firing analytics/ad requests forever, so "networkidle"
+        # never settles. Load the DOM, then poll until the rooms call lands.
+        await page.goto(URL, wait_until="domcontentloaded", timeout=60000)
+        for _ in range(60):
+            if captured["data"] is not None:
+                break
+            await page.wait_for_timeout(1000)
+
         await browser.close()
 
     return captured["data"]
