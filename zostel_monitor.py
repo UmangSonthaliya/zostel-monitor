@@ -36,6 +36,42 @@ def send_push(title: str, body: str) -> None:
     )
 
 
+def open_alert_issue(body: str) -> None:
+    """Open a GitHub issue that @mentions the repo owner, so GitHub emails them.
+
+    Opens at most one issue per stay window: while an alert issue for these
+    dates is still open, later runs skip it. Close the issue to be emailed again.
+    """
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    owner = os.environ.get("GITHUB_REPOSITORY_OWNER")
+    if not (token and repo and owner):
+        print("GitHub issue alert skipped: GITHUB_TOKEN/REPOSITORY not set.")
+        return
+
+    api = f"https://api.github.com/repos/{repo}/issues"
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+    }
+    title = f"Zostel Gokarna mixed dorm available: {CHECKIN} to {CHECKOUT}"
+
+    resp = requests.get(api, headers=headers, params={"state": "open", "per_page": 100}, timeout=15)
+    resp.raise_for_status()
+    if any(issue["title"] == title for issue in resp.json()):
+        print("Alert issue already open for these dates; not opening another.")
+        return
+
+    issue_body = (
+        f"@{owner} {body}\n\n"
+        f"Book: {URL}\n\n"
+        "Close this issue to get emailed again the next time a bed opens up."
+    )
+    resp = requests.post(api, headers=headers, json={"title": title, "body": issue_body}, timeout=15)
+    resp.raise_for_status()
+    print(f"Opened alert issue: {resp.json()['html_url']}")
+
+
 async def fetch_rooms():
     captured = {"data": None}
 
@@ -118,8 +154,15 @@ async def main():
             for r in matching_available
         ]
         body = f"Available for {CHECKIN} → {CHECKOUT}:\n\n" + "\n".join(lines)
-        print("\nAVAILABLE — sending notification")
-        send_push("🎉 Zostel Gokarna available!", body)
+        print("\nAVAILABLE — sending notifications")
+        try:
+            send_push("🎉 Zostel Gokarna available!", body)
+        except Exception as e:
+            print(f"ntfy push failed: {e}")
+        try:
+            open_alert_issue(body)
+        except Exception as e:
+            print(f"GitHub issue alert failed: {e}")
     else:
         print("\nNothing matching is available. No notification sent.")
 

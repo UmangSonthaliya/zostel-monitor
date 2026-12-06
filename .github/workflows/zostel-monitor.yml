@@ -5,6 +5,10 @@ on:
     - cron: '*/10 * * * *'   # every 10 minutes
   workflow_dispatch:          # lets you also trigger it manually
 
+permissions:
+  contents: read
+  issues: write   # email alerts go out as GitHub issues
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -24,4 +28,5 @@ jobs:
       - name: Run availability check
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python zostel_monitor.py
