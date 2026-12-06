@@ -2,31 +2,41 @@ name: Zostel Monitor
 
 on:
   schedule:
-    - cron: '*/10 * * * *'   # every 10 minutes
-  workflow_dispatch:          # lets you also trigger it manually
+    - cron: '*/10 * * * *'   # every 10 minutes (GitHub often runs schedules late)
+  workflow_dispatch:          # run it by hand from the Actions tab
+    inputs:
+      dry_run:
+        description: 'Dry run: print alerts instead of sending them'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   issues: write   # email alerts go out as GitHub issues
 
+concurrency:
+  group: zostel-monitor   # never run two checks at once
+
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
 
       - name: Install dependencies
         run: |
-          pip install playwright requests
+          pip install -r requirements.txt
           playwright install --with-deps chromium
 
-      - name: Run availability check
+      - name: Check availability
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: python zostel_monitor.py
