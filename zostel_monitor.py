@@ -7,11 +7,11 @@ import asyncio
 import requests
 from playwright.async_api import async_playwright
 
-CHECKIN = "2026-05-29"
-CHECKOUT = "2026-05-31"
+CHECKIN = "2026-12-17"
+CHECKOUT = "2026-12-19"
 URL = (
-    f"https://www.zostel.com/destination/poombarai/stay/"
-    f"zostel-plus-kodaikanal-poombarai-kdkh833"
+    f"https://www.zostel.com/destination/gokarna/stay/"
+    f"gokarna-gkrh533"
     f"?checkin={CHECKIN}&checkout={CHECKOUT}"
 )
 NTFY_TOPIC = os.environ["NTFY_TOPIC"]
@@ -113,7 +113,7 @@ async def main():
         ]
         body = f"Available for {CHECKIN} → {CHECKOUT}:\n\n" + "\n".join(lines)
         print("\nAVAILABLE — sending notification")
-        send_push("🎉 Zostel Poombarai available!", body)
+        send_push("🎉 Zostel Gokarna available!", body)
     else:
         print("\nNothing matching is available. No notification sent.")
 
