@@ -1,7 +1,11 @@
 # zostel-monitor
 
 Watches Zostel stays for a sold-out room to open up, and alerts you when it does.
-It runs on GitHub Actions every 10 minutes, so nothing has to stay running on your machine.
+It runs on GitHub Actions, so nothing has to stay running on your machine.
+
+The schedule asks for a check every 10 minutes, but GitHub throttles frequent schedules: in practice
+runs land every 1–3 hours, and can pause for a while after the workflow is re-enabled. A room that
+sells out again within the hour can be missed.
 
 ## Watching a stay
 
