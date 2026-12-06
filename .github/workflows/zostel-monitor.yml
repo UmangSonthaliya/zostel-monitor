@@ -2,8 +2,9 @@ name: Zostel Monitor
 
 on:
   schedule:
-    - cron: '*/10 * * * *'   # every 10 minutes (GitHub often runs schedules late)
-  workflow_dispatch:          # run it by hand from the Actions tab
+    - cron: '7 * * * *'   # hourly backup; GitHub often runs it late or skips it
+  workflow_dispatch:      # cron-job.org calls this every 10 minutes (see README),
+                          # and you can run it by hand from the Actions tab
     inputs:
       dry_run:
         description: 'Dry run: print alerts instead of sending them'

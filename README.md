@@ -3,9 +3,9 @@
 Watches Zostel stays for a sold-out room to open up, and alerts you when it does.
 It runs on GitHub Actions, so nothing has to stay running on your machine.
 
-The schedule asks for a check every 10 minutes, but GitHub throttles frequent schedules: in practice
-runs land every 1–3 hours, and can pause for a while after the workflow is re-enabled. A room that
-sells out again within the hour can be missed.
+A free [cron-job.org](https://cron-job.org) job starts the check every 10 minutes (setup below).
+The workflow also has an hourly GitHub schedule as a backup, but GitHub throttles schedules on free
+accounts: on its own it runs every 1–3 hours, which can miss a room that sells out again quickly.
 
 ## Watching a stay
 
@@ -44,6 +44,31 @@ When a watched room can be booked:
 - **Push (optional).** If the repo secret `NTFY_TOPIC` is set, it also sends an urgent
   [ntfy](https://ntfy.sh) push **on every run** while the room is available. Remove the secret to turn it off.
 
+## Every-10-minute trigger (cron-job.org)
+
+cron-job.org calls GitHub's API to start the workflow. Setup takes about 5 minutes.
+
+1. **Create a GitHub token** at [Settings → Developer settings → Fine-grained tokens](https://github.com/settings/personal-access-tokens/new):
+   - Repository access: **Only select repositories** → `zostel-monitor`
+   - Permissions → Repository permissions → **Actions: Read and write** (nothing else)
+   - Pick an expiration, then **Generate token** and copy it.
+2. **Create a cron job** at cron-job.org (free account) → *Create cronjob*:
+   - URL: `https://api.github.com/repos/UmangSonthaliya/zostel-monitor/actions/workflows/zostel-monitor.yml/dispatches`
+   - Execution schedule: **every 10 minutes**
+   - *Advanced* tab → Request method **POST**, request body `{"ref":"main"}`, and these headers:
+
+     | Header | Value |
+     |---|---|
+     | `Authorization` | `Bearer <your token>` |
+     | `Accept` | `application/vnd.github+json` |
+     | `Content-Type` | `application/json` |
+     | `X-GitHub-Api-Version` | `2022-11-28` |
+
+   - *Notifications*: turn on **notify on failure**, so you hear about it when the token expires.
+3. **Test run** in cron-job.org should return **HTTP 204**, and a new run appears on the Actions tab.
+
+If the token expires, generate a new one and replace the `Authorization` header value.
+
 ## Running it by hand
 
 Actions tab → **Zostel Monitor** → **Run workflow**. Tick **Dry run** to see what it would send
@@ -62,9 +87,11 @@ DRY_RUN=1 python zostel_monitor.py
 - **A red run** means the monitor couldn't read availability for some stay, and GitHub emails you
   about the failure. Usually the `url` is wrong, or Zostel changed its site. A green run always means
   it really checked.
-- **No runs at all:** GitHub pauses scheduled workflows after 60 days without a commit to the repo.
-  Pushing a change (like your next trip in `watches.json`) or **Enable workflow** on the Actions tab
-  turns it back on.
+- **Runs only every hour or two:** the cron-job.org job has stopped. Check its history there; an
+  HTTP 401 means the token expired or was revoked.
+- **No scheduled runs:** GitHub pauses the hourly backup after 60 days without a commit to the repo
+  (cron-job.org's runs keep going). Push a change, like your next trip in `watches.json`, or press
+  **Enable workflow** on the Actions tab.
 
 ## How it works
 
