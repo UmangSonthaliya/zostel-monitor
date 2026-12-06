@@ -125,8 +125,11 @@ async def fetch_rooms(browser, watch: Watch):
         await page.goto(watch.url, wait_until="domcontentloaded",
                         timeout=PAGE_LOAD_TIMEOUT_MS)
         return await asyncio.wait_for(found, CAPTURE_WAIT_SECONDS)
-    except (asyncio.TimeoutError, PlaywrightError) as e:
-        print(f"  page load failed: {type(e).__name__}: {str(e).splitlines()[0] if str(e) else ''}")
+    except asyncio.TimeoutError:
+        print(f"  no rooms response for these dates within {CAPTURE_WAIT_SECONDS}s")
+        return None
+    except PlaywrightError as e:
+        print(f"  page load failed: {(str(e).splitlines() or [type(e).__name__])[0]}")
         return None
     finally:
         await context.close()
